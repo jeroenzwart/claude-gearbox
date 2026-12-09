@@ -41,7 +41,8 @@ one, or let gearbox shift by itself for the rest of the session.
   three shifts down (or up) in a row in a project, and gearbox stops asking that way there until `/gearbox reset`.
 - **Guards the prompt cache.** After each shift it checks whether the next request still read the cached
   conversation. While shifts keep the cache, nothing changes; once most of them drop it, gearbox only offers a shift
-  down when the cache has gone cold anyway (an hour without a response). It remembers this across sessions.
+  down when the cache has gone cold anyway (an hour without a response). It remembers this across sessions;
+  `/gearbox reset` forgets it.
 - **Lightens Explore subagents.** A subagent of type `Explore` only searches and reads, so gearbox runs it at `low`.
   Other subagents keep their effort. `/gearbox off` stops this too.
 - **Knows the model's ceiling.** If a model turns out to run a lower effort than gearbox sent, gearbox remembers that
@@ -89,7 +90,7 @@ Start a new session afterwards; `/gearbox` then shows the status.
 | `/gearbox ask` | Asks before every shift (the default) |
 | `/gearbox auto` | Shifts without asking, for this session |
 | `/gearbox off` | Stops recommending and drops gearbox's pick |
-| `/gearbox reset` | Drops gearbox's pick and forgets declined recommendations, in this project too |
+| `/gearbox reset` | Drops gearbox's pick, forgets declined recommendations (in this project too) and the measured cache behaviour |
 | `/gearbox stats` | Prompts judged, times asked, accepted, declined and shifted automatically, classifier tokens, and an estimate of the output tokens saved (this session) |
 | `/gearbox --language <code>` | Sets the popup language: `en`, `nl`, `de`, `fr`, `es`, or `auto` to follow the conversation (kept across sessions) |
 | `/gearbox --model on` | Also recommends a model tier (Haiku, Sonnet or Opus) |

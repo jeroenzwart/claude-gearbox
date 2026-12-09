@@ -125,7 +125,7 @@ session's own effort and model, whether model switching is on, the ceilings per 
 recommendation, and the statistics. They end with the session, which is why `auto` mode and `stats` do not carry
 over. `$.store` persists across sessions and holds the chosen popup language, a hidden icon, the cache evidence
 (`cacheEvidence`: shifts measured and how many dropped the cache) and, per project, the declines in a row
-(`declines:<cwd>`, cleared by `/gearbox reset`).
+(`declines:<cwd>`). `/gearbox reset` clears both.
 
 `/gearbox stats` estimates the output tokens saved as the number of lighter steps times the difference between the
 average step at the session's effort and the average lighter step (`estimateExtraTokens`). Light prompts produce

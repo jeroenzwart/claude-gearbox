@@ -745,6 +745,7 @@ async function runCommand ($: EngineInterface, argument: string): Promise<string
     await update($, modelOverride, () => null)
     await update($, declined, () => null)
     await $.store.delete(await projectStoreKey($))
+    await $.store.delete(CACHE_STORE_KEY)
   }
   if (['', 'ask', 'auto', 'off', 'reset'].includes(argument) === false) {
     return texts.unknownArgument(argument)

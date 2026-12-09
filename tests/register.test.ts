@@ -590,3 +590,19 @@ test('a shift after the cache could have expired is not counted as a break', asy
 
   expect(await command($, 'stats')).toContain('ones; 0 tokens cached again after a shift')
 })
+
+test('reset forgets the cache evidence, so a downshift is offered again', async ($, on) => {
+  const probe: Probe = standInEngine(on, {
+    classifierAnswers: ['low'],
+    stepUsages: [{ output: 900, cacheRead: 0, cacheWrite: 60000 }],
+    store: { cacheEvidence: { shifts: 2, breaks: 2 } },
+  })
+
+  await start($)
+  await command($, 'reset')
+  await step($, { effort: 'high' })
+  await submit($, 'Rename this variable in the parser please')
+  await step($, { effort: 'high' })
+
+  expect(probe.questions.length).toBe(1)
+})

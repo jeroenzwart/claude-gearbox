@@ -619,3 +619,25 @@ test('an Explore subagent not listed at its first step is lightened once it is',
 
   expect(probe.sentEffort).toBe('low')
 })
+
+test('an accepted shift starts the count of declines in a row again', async ($, on) => {
+  const standIn: StandIn = { classifierAnswers: ['low', 'medium', 'low', 'low', 'medium', 'low'], pickedLabel: '' }
+  const probe: Probe = standInEngine(on, standIn)
+
+  await start($)
+  await submit($, 'Rename the first variable please')
+  await step($, { effort: 'max' })
+  await submit($, 'Rename the second variable please')
+  await step($, { effort: 'max' })
+  standIn.pickedLabel = 'Low (recommended)'
+  await submit($, 'Rename the third variable please')
+  await step($, { effort: 'max' })
+
+  standIn.pickedLabel = ''
+  for (const prompt of ['Rename the fourth variable please', 'Rename the fifth variable please', 'Rename the sixth variable please']) {
+    await submit($, prompt)
+    await step($, { effort: 'xhigh' })
+  }
+
+  expect(probe.questions.length).toBe(6)
+})

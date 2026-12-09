@@ -95,7 +95,8 @@ Everything lives in `hooks/register.tsx`. One prompt goes through these hooks:
    and, when the effort changed since the step before on the same model within `WARM_CACHE_MS` (five minutes, the
    shortest cache lifetime, so a cache that simply expired is not taken for a break), whether the request still read
    at least half of what that step cached (`CACHE_BREAK_SHARE`). For a subagent's request it only runs
-   `lightenSubagent`, which caps an `Explore` agent (`LIGHT_AGENT_TYPES`) at `low`.
+   `lightenSubagent`, which caps an `Explore` agent (`LIGHT_AGENT_TYPES`) at `low`; an agent `$.agent.list` does not
+   list yet is looked up again at its next step.
 3. **Assessing** classifies the pending prompt. Without a pending prompt it reassesses only mid-turn, once, after
    `FAILED_TOOL_CALL_THRESHOLD` (2) failing tool calls, which **`tool.call`** counts.
 4. **`classify`** asks Haiku at low effort, with a 3-second timeout, for one line: effort or `KEEP`, model tier,

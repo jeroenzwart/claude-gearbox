@@ -606,3 +606,16 @@ test('reset forgets the cache evidence, so a downshift is offered again', async 
 
   expect(probe.questions.length).toBe(1)
 })
+
+test('an Explore subagent not listed at its first step is lightened once it is', async ($, on) => {
+  const agents: { id: string; type: string }[] = []
+  const probe: Probe = standInEngine(on, { classifierAnswers: [], agents })
+
+  await start($)
+  await step($, { effort: 'high', agentId: 'explore-1' })
+  expect(probe.sentEffort).toBe('high')
+  agents.push({ id: 'explore-1', type: 'Explore' })
+  await step($, { effort: 'high', agentId: 'explore-1' })
+
+  expect(probe.sentEffort).toBe('low')
+})

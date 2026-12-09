@@ -610,7 +610,12 @@ async function lightenSubagent ($: EngineInterface, e: TurnStepInput): Promise<T
 
 async function isLightAgent ($: EngineInterface, agentId: string): Promise<boolean> {
   if (agentTypes.has(agentId) === false) {
-    const type: string = (await $.agent.list()).find(agent => agent.id === agentId)?.type ?? ''
+    const type: string | undefined = (await $.agent.list()).find(agent => agent.id === agentId)?.type
+    if (type === undefined) {
+      // Not listed yet: look again at its next step
+      return false
+    }
+
     agentTypes.set(agentId, type)
   }
 

@@ -482,7 +482,7 @@ test('a shift that keeps the prompt cache leaves downshifts free', async ($, on)
   await step($, { effort: 'high' })
 
   expect(probe.sentEffort).toBe('low')
-  expect(await command($, 'stats')).toContain('0 tokens cached again after a shift')
+  expect(await command($, 'stats')).toContain('ones; 0 tokens cached again after a shift')
 })
 
 test('a shift that drops the prompt cache is counted', async ($, on) => {
@@ -573,4 +573,20 @@ test('after three declines in a row a project is no longer asked that way, until
   await step($, { effort: 'max' })
 
   expect(probe.questions.length).toBe(4)
+})
+
+test('a shift after the cache could have expired is not counted as a break', async ($, on) => {
+  const probe: Probe = standInEngine(on, {
+    classifierAnswers: ['low'],
+    pickedLabel: 'Low (recommended)',
+    stepUsages: [{ output: 900, cacheRead: 0, cacheWrite: 60000 }, { output: 100, cacheRead: 0, cacheWrite: 60000 }],
+  })
+
+  await start($)
+  await step($, { effort: 'high' })
+  probe.now = 10 * 60 * 1000
+  await submit($, 'Rename this variable in the parser please')
+  await step($, { effort: 'high' })
+
+  expect(await command($, 'stats')).toContain('ones; 0 tokens cached again after a shift')
 })

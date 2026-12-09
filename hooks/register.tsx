@@ -59,6 +59,8 @@ const FAILED_TOOL_CALL_THRESHOLD = 2
 const MINIMUM_WORD_COUNT = 4
 // Claude Code writes its prompt cache with a one-hour lifetime; past that a shift costs no cached prefix
 const COLD_CACHE_MS = 60 * 60 * 1000
+// Some sessions cache for five minutes only, so a shift says something about the cache only within that time
+const WARM_CACHE_MS = 5 * 60 * 1000
 // A step after a shift that reads less than half of what the step before cached has lost the prompt cache
 const CACHE_BREAK_SHARE = 0.5
 const DECLINE_LIMIT = 3
@@ -632,7 +634,7 @@ async function recordStepUsage ($: EngineInterface, request: TurnStepInput, usag
     previous === null
     || previous.model !== lastStep.model
     || previous.effort === lastStep.effort
-    || lastStep.at - previous.at > COLD_CACHE_MS
+    || lastStep.at - previous.at > WARM_CACHE_MS
   ) {
     return
   }

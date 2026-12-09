@@ -92,8 +92,9 @@ Everything lives in `hooks/register.tsx`. One prompt goes through these hooks:
 2. **`turn.step`** runs before every model request of the main loop. It records the session's own effort and model
    (a change there clears gearbox's pick), assesses the turn, and rewrites the request with gearbox's pick. Once the
    response is in, `recordStepUsage` tallies its output tokens by direction (below, at or above the session's effort)
-   and, when the effort changed since the step before on the same model within the hour, whether the request still
-   read at least half of what that step cached (`CACHE_BREAK_SHARE`). For a subagent's request it only runs
+   and, when the effort changed since the step before on the same model within `WARM_CACHE_MS` (five minutes, the
+   shortest cache lifetime, so a cache that simply expired is not taken for a break), whether the request still read
+   at least half of what that step cached (`CACHE_BREAK_SHARE`). For a subagent's request it only runs
    `lightenSubagent`, which caps an `Explore` agent (`LIGHT_AGENT_TYPES`) at `low`.
 3. **Assessing** classifies the pending prompt. Without a pending prompt it reassesses only mid-turn, once, after
    `FAILED_TOOL_CALL_THRESHOLD` (2) failing tool calls, which **`tool.call`** counts.

@@ -281,6 +281,53 @@ test('a one-level downshift is not worth a popup, two levels is', async ($, on) 
   expect(probe.questions.length).toBe(1)
 })
 
+test('after a shift up, one level back to the session\'s own effort is offered', async ($, on) => {
+  const standIn: StandIn = { classifierAnswers: ['high', 'medium'], pickedLabel: 'High (recommended)' }
+  const probe: Probe = standInEngine(on, standIn)
+
+  await start($)
+  await submit($, 'Debug this flaky test')
+  await step($, { effort: 'medium' })
+  expect(probe.sentEffort).toBe('high')
+
+  standIn.pickedLabel = 'Medium (recommended)'
+  await submit($, 'Add a line to the readme')
+  await step($, { effort: 'medium' })
+
+  expect(probe.questions.length).toBe(2)
+  expect(probe.sentEffort).toBe('medium')
+})
+
+test('one level down to another effort than the session\'s own is still not offered', async ($, on) => {
+  const probe: Probe = standInEngine(on, { classifierAnswers: ['high', 'medium'], pickedLabel: 'High (recommended)' })
+
+  await start($)
+  await submit($, 'Debug this flaky test')
+  await step($, { effort: 'low' })
+  await submit($, 'Add a line to the readme')
+  await step($, { effort: 'low' })
+
+  expect(probe.questions.length).toBe(1)
+  expect(probe.sentEffort).toBe('high')
+})
+
+test('the step back is not offered while shifts drop a cache that is still warm', async ($, on) => {
+  const probe: Probe = standInEngine(on, {
+    classifierAnswers: ['high', 'medium'],
+    pickedLabel: 'High (recommended)',
+    stepUsages: [{ output: 900, cacheRead: 0, cacheWrite: 60000 }],
+    store: { cacheEvidence: { shifts: 2, breaks: 2 } },
+  })
+
+  await start($)
+  await submit($, 'Debug this flaky test')
+  await step($, { effort: 'medium' })
+  await submit($, 'Add a line to the readme')
+  await step($, { effort: 'medium' })
+
+  expect(probe.questions.length).toBe(1)
+})
+
 test('the classifier reads the recent conversation', async ($, on) => {
   const messages: unknown[] = [
     { role: 'user', text: 'Refactor the roster planning', toolUses: [] },
@@ -447,6 +494,21 @@ test('with model switching on, a harder task offers a stronger model', async ($,
   expect(probe.questions).toEqual(['This prompt fits effort high · opus better (now high · sonnet). What do you want?'])
   expect(probe.sentModel).toBe('claude-opus-5-5')
   expect(probe.sentEffort).toBe('high')
+})
+
+test('one tier back to the session\'s own model is not offered, because it costs the cache', async ($, on) => {
+  const probe: Probe = standInEngine(on, { classifierAnswers: ['high opus en', 'high sonnet en'], pickedLabel: 'High · opus (recommended)' })
+
+  await start($)
+  await command($, '--model on')
+  await submit($, 'Debug this flaky test')
+  await step($, { effort: 'high', model: 'claude-sonnet-5-5' })
+  expect(probe.sentModel).toBe('claude-opus-5-5')
+  await submit($, 'Add a line to the readme')
+  await step($, { effort: 'high', model: 'claude-sonnet-5-5' })
+
+  expect(probe.questions.length).toBe(1)
+  expect(probe.sentModel).toBe('claude-opus-5-5')
 })
 
 test('model switching is off unless asked for', async ($, on) => {

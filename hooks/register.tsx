@@ -34,7 +34,7 @@ type Classification = {
 
 type Recommendation = { effort: Effort | null; model: string | null; reason: string }
 
-type ShiftPolicy = (shift: number) => boolean
+type ShiftPolicy = (shift: number, isReturn: boolean) => boolean
 
 type StepRecord = { effort: TurnStepInput['effort']; model: string; cachedTokens: number; at: number }
 
@@ -438,18 +438,21 @@ async function recommendEffort ($: EngineInterface, wanted: Effort | null, targe
 
   const capped: Effort = capEffort(wanted, targetModel === null ? undefined : (await read($, effortCaps))[targetModel])
 
-  return policy(LEVELS.indexOf(capped) - LEVELS.indexOf(current)) ? capped : null
+  const isReturn: boolean = capped === (await read($, sessionEffort))
+
+  return policy(LEVELS.indexOf(capped) - LEVELS.indexOf(current), isReturn) ? capped : null
 }
 
 async function recommendModel ($: EngineInterface, wanted: ModelFamily | null, policy: ShiftPolicy): Promise<string | null> {
   const current: string | null = await currentModel($)
   const currentFamily: ModelFamily | null = familyOf(current ?? '')
+  // Never a return: every model switch costs the prompt cache, so going back and forth could cost more than it saves
   if (
     wanted === null
     || current === null
     || currentFamily === null
     || (await read($, isModelSwitching)) === false
-    || policy(FAMILIES.indexOf(wanted) - FAMILIES.indexOf(currentFamily)) === false
+    || policy(FAMILIES.indexOf(wanted) - FAMILIES.indexOf(currentFamily), false) === false
   ) {
     return null
   }
@@ -466,9 +469,9 @@ function capEffort (effort: Effort, cap: Effort | undefined): Effort {
   return cap
 }
 
-// Any upshift counts; a downshift only from two steps down, so a hard task is not dropped halfway
-function isWorthShifting (shift: number): boolean {
-  return shift > 0 || shift <= -2
+// Any upshift counts; a downshift only from two steps down, so a hard task is not dropped halfway, or back to the session's own setting
+function isWorthShifting (shift: number, isReturn: boolean): boolean {
+  return shift > 0 || shift <= -2 || (isReturn && shift < 0)
 }
 
 function isUpshift (shift: number): boolean {

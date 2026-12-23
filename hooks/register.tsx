@@ -508,7 +508,7 @@ async function askToSwitch ($: EngineInterface, recommendation: Recommendation, 
   const options: readonly string[] = [recommendedLabel, texts.keep(currentName), autoLabel]
   await countStat($, 'asked')
 
-  // The dialog rejects when dismissed, which counts as declining
+  // The dialog rejects when dismissed and in a `claude -p` run, so null means that nobody answered
   const answer: string | null = await $.ui.ask(question, { header: 'Effort', options }).catch(() => null)
   if (answer === autoLabel) {
     await update($, mode, () => 'auto' as AdvisorMode)
@@ -531,6 +531,10 @@ async function askToSwitch ($: EngineInterface, recommendation: Recommendation, 
   }
 
   await update($, declined, () => recommendationKey(recommendation.effort, recommendation.model))
+  if (answer === null) {
+    return
+  }
+
   await countStat($, 'declined')
   await recordDecision($, direction, true)
 }

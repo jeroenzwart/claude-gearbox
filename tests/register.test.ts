@@ -18,7 +18,8 @@ type Probe = {
 
 type StandIn = {
   classifierAnswers: string[]
-  pickedLabel?: string
+  // null dismisses the question dialog
+  pickedLabel?: string | null
   settings?: Record<string, unknown>
   messages?: unknown[]
   stepUsages?: (StepUsage | null)[]
@@ -68,6 +69,9 @@ function standInEngine (on: On, standIn: StandIn): Probe {
     const input = e as unknown as { questions: { question: string }[] }
     const question: string = input.questions[0]?.question ?? ''
     probe.questions.push(question)
+    if (standIn.pickedLabel === null) {
+      return { deny: 'dismissed' } as never
+    }
 
     return { result: { questions: input.questions, answers: { [question]: standIn.pickedLabel ?? '' } } } as never
   })
@@ -573,6 +577,26 @@ test('after three declines in a row a project is no longer asked that way, until
   await step($, { effort: 'max' })
 
   expect(probe.questions.length).toBe(4)
+})
+
+test('a dismissed dialog is no decline, so the project keeps being asked', async ($, on) => {
+  const probe: Probe = standInEngine(on, { classifierAnswers: ['low', 'low', 'medium', 'high', 'low'], pickedLabel: null })
+
+  await start($)
+  await submit($, 'Rename the first variable please')
+  await step($, { effort: 'max' })
+  await submit($, 'Rename the second variable please')
+  await step($, { effort: 'max' })
+  expect(probe.questions.length).toBe(1)
+  expect(probe.sentEffort).toBe('max')
+
+  for (const prompt of ['Rename the third variable please', 'Rename the fourth variable please', 'Rename the fifth variable please']) {
+    await submit($, prompt)
+    await step($, { effort: 'max' })
+  }
+
+  expect(probe.questions.length).toBe(4)
+  expect(await command($, 'stats')).toContain('4 asked (0 accepted, 0 declined)')
 })
 
 test('a shift after the cache could have expired is not counted as a break', async ($, on) => {

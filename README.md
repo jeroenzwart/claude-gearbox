@@ -60,7 +60,7 @@ While gearbox is active, the status line shows a small `▟`, which rises like t
 
 ## Install
 
-The automated tests run on Claude Code 2.1.311; [Known limits](#known-limits) lists what they do not cover. The Haiku
+The automated tests run on Claude Code 2.1.357; [Known limits](#known-limits) lists what they do not cover. The Haiku
 calls run on the account you use Claude Code with.
 
 ### From GitHub
@@ -124,28 +124,24 @@ A `?` in the statistics means that no request has run at your own effort yet, so
 
 ## Good to know
 
-- **Cost.** Each judged prompt costs one Haiku call at low effort, with at most 40 output tokens; a second look
-  mid-turn costs another. Your prompt waits for the answer. After 3 seconds without one it goes ahead unchanged.
+- **Cost.** Each judged prompt costs one Haiku call at low effort, usually with about 20 output tokens and at most 230
+  in our tests; a second look mid-turn costs another. Your prompt waits for the answer. After 3 seconds without one it
+  goes ahead unchanged.
 - **Data.** For each call, gearbox sends Haiku up to 4,000 characters of the prompt, up to 500 characters of each of the
   last six messages, and the names of the tools used. Your settings, the cache count and the declines per project path
   are kept in a file on your own computer.
-- **Unattended runs.** Nobody can answer a question in a `claude -p` run, so gearbox does not shift the main
-  conversation there. Each judged prompt still costs the Haiku call and the wait.
+- **Unattended runs.** Nobody can answer a question in a `claude -p` run, so gearbox does not judge prompts or shift the
+  main conversation there.
 - **Model switching is off by default**, because a different model cannot reuse the prompt cache of the conversation.
-  With `--model on`, gearbox guesses the id of the other model from the current one. If requests then fail,
-  `/gearbox --model off` returns to your own model. Going down, it only offers Opus to Haiku, so not the way back from
-  Opus to Sonnet.
+  With `--model on`, Claude Code picks the release of the other tier; back on the tier you started with, you get your
+  exact model again. If your account lacks a tier, requests fail until `/gearbox --model off`. Going down, it only
+  offers Opus to Haiku, so not the way back from Opus to Sonnet.
 
 ## Known limits
 
-The tests run against a stand-in for Claude Code. These parts have not been confirmed in a live session yet:
-
-- Haiku answering in the format gearbox expects, on which every recommendation depends;
-- showing the question dialog, on which ask mode depends;
-- lowering the effort of Explore subagents;
-- keeping the prompt cache on Opus and in interactive sessions;
-- noticing a model's effort ceiling;
-- switching to another model with a guessed id.
+- **The model's ceiling may go unnoticed.** Claude Code can keep the event that reports it from gearbox, for example
+  when an organization requires its security plugin. gearbox may then recommend a level that the model does not run.
+- **Model switching has only been tried in short conversations.** A long one may not fit a smaller model.
 
 ## Expected savings
 
@@ -156,15 +152,15 @@ The amounts below are examples, not measurements. They use the
 [API list prices](https://platform.claude.com/docs/en/about-claude/pricing) of December 2026 for Claude Haiku 5.5
 ($0.10 / $0.50 per million input / output tokens) and Claude Opus 5.5 ($4 / $20).
 
-- **The classifier is cheap.** One call reads about 1,000 tokens and writes at most 40: roughly $0.0001, about what
-  Opus charges for six output tokens. A hundred judged prompts cost about one cent.
+- **The classifier is cheap.** One call reads about 1,000 tokens and writes 20 to 230: at most about $0.0002, what Opus
+  charges for ten output tokens. A hundred judged prompts cost two cents at most.
 - **A shift down pays for many calls.** If moving a simple prompt from `high` to `low` saves 2,000 thinking tokens on
-  Opus, that is $0.04, the price of over 300 classifier calls.
+  Opus, that is $0.04, the price of about 200 classifier calls.
 - **A shift up costs more.** If it adds 2,000 thinking tokens on Opus, that is $0.04 extra, and the higher effort stays
   for later prompts until gearbox shifts down again. You pay for the better answer.
 - **Losing the prompt cache would cost most.** Writing a 100,000-token conversation to the cache again costs about $0.80
-  on Opus, twenty times the saving above. In one test, in print mode on Haiku 5.5, a shift kept the cache. Opus and
-  interactive sessions are untested, so gearbox keeps checking.
+  on Opus, twenty times the saving above. In live tests on Opus 5.5 and 5.6, all eight shifts kept the cache. gearbox
+  keeps checking.
 - **On a Pro or Max plan** you pay no per-token price: savings show up as usage limits that last longer.
 
 Net: gearbox saves when many prompts are simple enough to shift down from a high setting, and costs more on sessions of

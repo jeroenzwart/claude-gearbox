@@ -122,23 +122,26 @@ is why the question interrupts a turn that is already running.
 3. **`tool.call`** counts the failing tool calls of the main loop.
 4. **`classic.PostToolUse`** should carry the effort level that was applied. A level below the one gearbox sent is
    stored as that model's ceiling, and gearbox's pick is lowered to it. A level equal to the session's own setting
-   proves nothing and is ignored, so a session that already runs at the ceiling never learns it. The engine has been
-   seen skipping this hook when another plugin's hook ran first; then no ceiling is learned at all.
+   proves nothing and is ignored, so a session that already runs at the ceiling never learns it. With the built-in
+   plugin `cc-plugin-sec-default`, which an organization can require, the engine skips this hook and no ceiling is
+   learned at all.
 
 ### Judging a prompt
 
 `turn.step` calls these functions before it sends the request:
 
 1. **`assessTurn`** judges the pending prompt. Without one it looks again only mid-turn, once, after
-   `FAILED_TOOL_CALL_THRESHOLD` failing tool calls.
+   `FAILED_TOOL_CALL_THRESHOLD` failing tool calls. In `ask` mode `assess` stops here when the session lacks the
+   `AskUserQuestion` tool (`canAsk`), as in a `claude -p` run: nobody could answer. The desktop app does have it.
 2. **`classify`** asks Haiku at low effort for one line: effort or `KEEP`, model tier, language code and a short reason.
    It sends only the start of a long prompt, so a question below a long paste is not seen, and as context the last
    `CONTEXT_MESSAGE_COUNT` messages, each cut short. `parseClassification` reads the line by position: it ignores case
    and punctuation and allows words to be missing at the end, but not another word order. An unreadable answer, or none
    within `MODEL_TIMEOUT_MS`, gives no recommendation and no message, and still counts as a judged prompt in `stats`.
 3. **`recommend`** turns the classification into a recommendation, or none. With model switching on, it picks the model
-   first. It then caps the effort at the ceiling known for the target model. The shift policy applies to the model tier
-   and the effort separately:
+   first: the session's own model by its exact id, another tier by its alias (`haiku`), because the tiers do not share
+   version numbers. It then caps the effort at the ceiling known for the target model. The shift policy applies to the
+   model tier and the effort separately:
    - *New prompt:* up by any amount, down by two levels or more. The effort may also go down one level if that returns
      it to the session's own setting. The model may not, because every model switch costs the prompt cache; that leaves
      only Opus to Haiku.
@@ -152,7 +155,7 @@ is why the question interrupts a turn that is already running.
    - An effort typed under *Other* is applied instead.
    - *Keep* and any other text count as declined.
    - Without an answer the effort stays as it is, and no decline is counted. `$.ui.ask` rejects when the dialog
-     is dismissed, and in a `claude -p` run, where nobody can answer; gearbox treats any other error the same way.
+     is dismissed; gearbox treats any other error the same way.
 
    Declines in a row are counted per project and direction (`recordDecision`). At `DECLINE_LIMIT` gearbox stops
    asking in that direction in that project until `/gearbox reset`; it still classifies. An accept before that sets the
@@ -229,9 +232,12 @@ row, and its line under "Known limits" in the README, once it is confirmed.
 
 | Assumption | What depends on it | How to check |
 |---|---|---|
-| Haiku answers in the one-line format | Every recommendation | See the next row: a dialog with a sensible reason proves both |
-| The question dialog shows when it is asked from a turn step | `ask` mode | Set the effort to `max` and send a simple question of at least four words. No dialog, but one asked and none accepted or declined in `/gearbox stats`, means that it failed |
-| `turn.step` sees a subagent's requests with its `agentId` (the API typings say so), and `$.agent.list` lists the agent by then | Low effort for `Explore` | Set the effort above `low`, let an Explore agent run, then read the lightened steps in `/gearbox stats` |
-| The cache survives a shift on Opus and in an interactive session. In print mode on Haiku 5.5, with Claude Code 2.1.311, it did: each request after `high` → `low` → `high` read all 61,000 cached tokens | Shifts down | Log `cacheEvidence` in `recordStepUsage` for the test and shift within five minutes of the last response: `shifts` must go up and `breaks` must not. A 0 in `/gearbox stats` proves nothing, because it also shows when nothing was measured |
-| `classic.PostToolUse` reports the effort after gearbox's rewrite | Ceiling detection | Accept an effort above what the model runs; after a tool call, `/gearbox` shows the lower one |
-| A model id made by swapping the family is accepted. If not, requests may fail until `/gearbox --model off` | `--model on` | Accept a model recommendation and see whether the request succeeds |
+| `classic.PostToolUse` reports the effort after gearbox's rewrite | Ceiling detection | On a machine without `cc-plugin-sec-default`, accept an effort above what the model runs; after a tool call, `/gearbox` shows the lower one |
+| A long conversation still fits after a switch to a smaller model | `--model on` | Accept Haiku in a conversation of more than 200,000 tokens and see whether the request succeeds |
+
+Confirmed on 23 December 2026 with Claude Code 2.1.345, on Opus 5.5 and 5.6: the classifier's format, the question
+dialog (in a terminal and through an SDK host), a dismissed dialog, a typed level, the step back to the session's own
+effort, `low` for `Explore`, the prompt cache after eight shifts, and a switch to Haiku and to Sonnet.
+
+To repeat this without touching your own gearbox data, load a copy with another `name` in `plugin.json`, in the atoms
+and in `types/index.d.ts`: `$.store` is kept per plugin name, not per folder.

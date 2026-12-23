@@ -24,6 +24,8 @@ type StandIn = {
   messages?: unknown[]
   stepUsages?: (StepUsage | null)[]
   agents?: { id: string; type: string }[]
+  // Defaults to a session that can show the question dialog
+  tools?: string[]
   store?: Record<string, unknown>
 }
 
@@ -54,6 +56,7 @@ function standInEngine (on: On, standIn: StandIn): Probe {
   on('clock.now', () => ({ value: probe.now }))
   on('session.cwd', () => ({ value: '/project' }))
   on('agent.list', () => ({ value: (standIn.agents ?? []) as never }))
+  on('tool.list', () => ({ value: (standIn.tools ?? ['AskUserQuestion']).map(name => ({ name })) as never }))
   on('prompt.submit', (_, e) => ({ text: e.text }))
   on('model.complete', (_, e) => {
     probe.classifierPrompts.push(e.prompt)
@@ -674,6 +677,22 @@ test('a dismissed dialog is no decline, so the project keeps being asked', async
 
   expect(probe.questions.length).toBe(4)
   expect(await command($, 'stats')).toContain('4 asked (0 accepted, 0 declined)')
+})
+
+test('a session without a question dialog is judged in auto mode only', async ($, on) => {
+  const probe: Probe = standInEngine(on, { classifierAnswers: ['xhigh', 'xhigh'], tools: ['Bash'] })
+
+  await start($)
+  await submit($, 'Redesign the auth layer across all services')
+  await step($)
+  expect(probe.classifierPrompts.length).toBe(0)
+  expect(probe.sentEffort).toBe('low')
+
+  await command($, 'auto')
+  await submit($, 'Redesign the billing layer across all services')
+  await step($)
+  expect(probe.classifierPrompts.length).toBe(1)
+  expect(probe.sentEffort).toBe('xhigh')
 })
 
 test('a shift after the cache could have expired is not counted as a break', async ($, on) => {

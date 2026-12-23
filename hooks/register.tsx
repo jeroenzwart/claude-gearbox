@@ -344,6 +344,10 @@ async function assessTurn ($: EngineInterface, index: number): Promise<void> {
 }
 
 async function assess ($: EngineInterface, prompt: string, note: string, policy: ShiftPolicy): Promise<void> {
+  if ((await read($, mode)) === 'ask' && (await canAsk($)) === false) {
+    return
+  }
+
   const classification: Classification = await classify($, prompt, note)
   conversationLanguage = classification.language ?? conversationLanguage
   const recommendation: Recommendation | null = await recommend($, classification, policy)
@@ -352,6 +356,11 @@ async function assess ($: EngineInterface, prompt: string, note: string, policy:
   }
 
   await adviseSwitch($, recommendation, await resolveTexts($))
+}
+
+// A `claude -p` run lacks the tool behind the question dialog, so a recommendation would reach nobody
+async function canAsk ($: EngineInterface): Promise<boolean> {
+  return (await $.tool.list()).some(tool => tool.name === 'AskUserQuestion')
 }
 
 async function classify ($: EngineInterface, prompt: string, note: string): Promise<Classification> {
@@ -513,7 +522,7 @@ async function askToSwitch ($: EngineInterface, recommendation: Recommendation, 
   const options: readonly string[] = [recommendedLabel, texts.keep(currentName), autoLabel]
   await countStat($, 'asked')
 
-  // The dialog rejects when dismissed and in a `claude -p` run, so null means that nobody answered
+  // The dialog rejects when dismissed, so null means that nobody answered
   const answer: string | null = await $.ui.ask(question, { header: 'Effort', options }).catch(() => null)
   if (answer === autoLabel) {
     await update($, mode, () => 'auto' as AdvisorMode)

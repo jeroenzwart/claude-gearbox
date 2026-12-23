@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # The Claude Code release the tests last passed on
-      CLAUDE_CODE_VERSION: "2.1.311"
+      CLAUDE_CODE_VERSION: "2.1.357"
       DISABLE_AUTOUPDATER: "1"
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
     steps:

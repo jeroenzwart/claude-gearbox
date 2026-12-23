@@ -90,17 +90,18 @@ A release labels what is already on `main`. It goes through [ShipMark](https://g
    For a full preview:
 
    ```bash
-   shipmark release --create-release --dry-run
+   shipmark release --ci auto --create-release --dry-run
    ```
 
 3. Release:
 
    ```bash
-   shipmark release --create-release
+   shipmark release --ci auto --create-release
    ```
 
-   It picks the version from the commits, writes `CHANGELOG.md`, commits `chore(release): <version>`, tags
-   `v<version>`, pushes both and creates the GitHub release.
+   With `--ci auto` it picks the version from the commits and does not ask for confirmation; without it, ShipMark asks
+   you for the version. It then writes `CHANGELOG.md`, commits `chore(release): <version>`, tags `v<version>`, pushes
+   both and creates the GitHub release.
 
 ## How it works
 

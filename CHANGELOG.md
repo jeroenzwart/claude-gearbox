@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0](https://github.com/jeroenzwart/claude-gearbox/releases/tag/v0.2.0) (2026-12-23)
+
+### Features
+
+- **policy:** offer one level back to the session's own effort ([388b605](https://github.com/jeroenzwart/claude-gearbox/commit/388b60563736e8fff0f07729db597e892feba292))
+
+### Bug Fixes
+
+- **ask:** stop counting an unanswered question as a decline ([f001815](https://github.com/jeroenzwart/claude-gearbox/commit/f001815dfd7626e97268f8f77acfab3dcc983634))
+
+### Documentation
+
+- **development:** correct the prompt flow, reset and push steps ([301a8a3](https://github.com/jeroenzwart/claude-gearbox/commit/301a8a3605f368521552c8941fb074781ef64231))
+- **readme:** correct claims and name the known limits ([20f450d](https://github.com/jeroenzwart/claude-gearbox/commit/20f450d538ce9503782014841767ad8cf9e404ee))
 ## [0.1.1](https://github.com/jeroenzwart/claude-gearbox/releases/tag/v0.1.1) (2026-12-10)
 
 ### Bug Fixes

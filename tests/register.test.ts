@@ -492,7 +492,7 @@ test('with model switching on, a harder task offers a stronger model', async ($,
 
   expect(result).toContain('Gearbox: model switching on')
   expect(probe.questions).toEqual(['This prompt fits effort high · opus better (now high · sonnet). What do you want?'])
-  expect(probe.sentModel).toBe('claude-opus-5-5')
+  expect(probe.sentModel).toBe('opus')
   expect(probe.sentEffort).toBe('high')
 })
 
@@ -503,12 +503,27 @@ test('one tier back to the session\'s own model is not offered, because it costs
   await command($, '--model on')
   await submit($, 'Debug this flaky test')
   await step($, { effort: 'high', model: 'claude-sonnet-5-5' })
-  expect(probe.sentModel).toBe('claude-opus-5-5')
+  expect(probe.sentModel).toBe('opus')
   await submit($, 'Add a line to the readme')
   await step($, { effort: 'high', model: 'claude-sonnet-5-5' })
 
   expect(probe.questions.length).toBe(1)
-  expect(probe.sentModel).toBe('claude-opus-5-5')
+  expect(probe.sentModel).toBe('opus')
+})
+
+test('switching back to the session\'s own tier sends the session\'s own model', async ($, on) => {
+  const probe: Probe = standInEngine(on, { classifierAnswers: ['low haiku', 'high opus'] })
+
+  await start($)
+  await command($, 'auto')
+  await command($, '--model on')
+  await submit($, 'Rename the first variable please')
+  await step($, { effort: 'high', model: 'claude-opus-5-6' })
+  expect(probe.sentModel).toBe('haiku')
+
+  await submit($, 'Now redesign the auth layer across services')
+  await step($, { effort: 'high', model: 'claude-opus-5-6' })
+  expect(probe.sentModel).toBe('claude-opus-5-6')
 })
 
 test('model switching is off unless asked for', async ($, on) => {

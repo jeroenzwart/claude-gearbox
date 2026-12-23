@@ -457,8 +457,10 @@ async function recommendModel ($: EngineInterface, wanted: ModelFamily | null, p
     return null
   }
 
-  // shortcut: assumes every family shares the current model's generation suffix, list the models once the engine exposes them
-  return current.replace(/claude-(haiku|sonnet|opus)-/, `claude-${wanted}-`)
+  // The tiers do not share version numbers, so another tier goes by its alias; the session's own model keeps its exact id
+  const own: string | null = await read($, sessionModel)
+
+  return familyOf(own ?? '') === wanted ? own : wanted
 }
 
 function capEffort (effort: Effort, cap: Effort | undefined): Effort {
@@ -910,7 +912,7 @@ function toFamily (value: string): ModelFamily | null {
 }
 
 function familyOf (model: string): ModelFamily | null {
-  return FAMILIES.find(family => model.includes(`claude-${family}-`)) ?? null
+  return FAMILIES.find(family => model === family || model.includes(`claude-${family}-`)) ?? null
 }
 
 function toLanguage (value: string): Language | null {

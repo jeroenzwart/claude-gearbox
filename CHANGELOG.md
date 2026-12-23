@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.1](https://github.com/jeroenzwart/claude-gearbox/releases/tag/v0.2.1) (2026-12-23)
+
+### Bug Fixes
+
+- **ask:** skip judging when nobody can answer ([8a12013](https://github.com/jeroenzwart/claude-gearbox/commit/8a120139b2cf817cd19c111f7926cb911c9a7d36))
+- **model:** request another tier by its alias ([bc009d1](https://github.com/jeroenzwart/claude-gearbox/commit/bc009d118ff4708c88996ecce93609701b934e7e))
+
+### Documentation
+
+- record what the live tests confirmed ([be7bac1](https://github.com/jeroenzwart/claude-gearbox/commit/be7bac149eb317c8a192a0941da2072ad350b3d1))
+- **development:** let ShipMark pick the release version ([123ccef](https://github.com/jeroenzwart/claude-gearbox/commit/123ccef48b360aab1cfe27b7ffae6e7f7f298f37))
+
+### Continuous Integration
+
+- run the checks on Claude Code 2.1.357 ([30b6117](https://github.com/jeroenzwart/claude-gearbox/commit/30b61177f636f374d443687552349ffb5b1b0821))
 ## [0.2.0](https://github.com/jeroenzwart/claude-gearbox/releases/tag/v0.2.0) (2026-12-23)
 
 ### Features
